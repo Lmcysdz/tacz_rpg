@@ -30,7 +30,7 @@ public class TaczRpgCommand {
         dispatcher.register(
                 Commands.literal("taczrpg")
                         .then(Commands.literal("setlevel")
-                                .then(Commands.argument("level", IntegerArgumentType.integer(0, 60))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(0, 200))
                                         .executes(ctx -> {
                                             int level = IntegerArgumentType.getInteger(ctx, "level");
                                             CommandSourceStack src = ctx.getSource();

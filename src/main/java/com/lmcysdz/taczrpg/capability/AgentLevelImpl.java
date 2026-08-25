@@ -1,5 +1,6 @@
 package com.lmcysdz.taczrpg.capability;
 
+import com.lmcysdz.taczrpg.config.TaczRpgConfig;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.common.capabilities.Capability;
@@ -10,10 +11,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class AgentLevelImpl implements AgentLevel, ICapabilitySerializable<CompoundTag> {
 
-    private static final int MAX_LEVEL = 60;
-    private static final int BASE_EXP = 100;
-    private static final int EXP_PER_LEVEL = 50;
-
     private int level;
     private int exp;
 
@@ -22,13 +19,13 @@ public class AgentLevelImpl implements AgentLevel, ICapabilitySerializable<Compo
     @Override
     public int getLevel() { return level; }
 
-    public void setLevel(int level) { this.level = Math.min(level, MAX_LEVEL); }
+    public void setLevel(int level) { this.level = Math.min(level, TaczRpgConfig.AGENT_MAX_LEVEL.get()); }
 
     public void setExp(int exp) { this.exp = exp; }
 
     @Override
     public void setFromSync(int level, int exp) {
-        this.level = Math.min(level, MAX_LEVEL);
+        this.level = Math.min(level, TaczRpgConfig.AGENT_MAX_LEVEL.get());
         this.exp = Math.max(0, exp);
     }
 
@@ -37,19 +34,21 @@ public class AgentLevelImpl implements AgentLevel, ICapabilitySerializable<Compo
 
     @Override
     public int getExpToNextLevel() {
-        if (level >= MAX_LEVEL) return 0;
-        return BASE_EXP + level * EXP_PER_LEVEL;
+        int maxLevel = TaczRpgConfig.AGENT_MAX_LEVEL.get();
+        if (level >= maxLevel) return 0;
+        return TaczRpgConfig.AGENT_BASE_EXP.get() + level * TaczRpgConfig.AGENT_EXP_PER_LEVEL.get();
     }
 
     @Override
     public void addExp(int amount) {
         if (amount <= 0) return;
         this.exp += amount;
-        while (level < MAX_LEVEL && exp >= getExpToNextLevel()) {
+        int maxLevel = TaczRpgConfig.AGENT_MAX_LEVEL.get();
+        while (level < maxLevel && exp >= getExpToNextLevel()) {
             exp -= getExpToNextLevel();
             level++;
         }
-        if (level >= MAX_LEVEL) exp = 0;
+        if (level >= maxLevel) exp = 0;
     }
 
     @Override

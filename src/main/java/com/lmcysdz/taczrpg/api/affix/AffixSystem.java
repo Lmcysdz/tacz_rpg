@@ -1,5 +1,6 @@
 package com.lmcysdz.taczrpg.api.affix;
 
+import com.lmcysdz.taczrpg.config.TaczRpgConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -99,8 +100,14 @@ public final class AffixSystem {
         return null;
     }
 
-    /** 词条在某档位的数值区间 [min,max]（固定值 = 发/颗，其余 = 倍率） */
+    /** 词条在某档位的数值区间 [min,max]（固定值 = 发/颗，其余 = 倍率），已乘全局词条倍率 */
     public static float[] rangeFor(AffixType type, int rankIndex) {
+        float[] base = unscaledRangeFor(type, rankIndex);
+        float m = TaczRpgConfig.GLOBAL_ATTR_MULTIPLIER.get().floatValue();
+        return new float[]{base[0] * m, base[1] * m};
+    }
+
+    private static float[] unscaledRangeFor(AffixType type, int rankIndex) {
         float[][] override = OVERRIDE_RANGES.get(type);
         if (override != null) {
             return override[Math.max(0, Math.min(rankIndex, override.length - 1))];
@@ -151,13 +158,15 @@ public final class AffixSystem {
             selected.add(typeDamage);
         }
 
-        // 从通用池随机补足剩余名额
+        // 从通用池按权重补足剩余名额（权重来自 config affixWeights）
         int remaining = count - selected.size();
         if (remaining > 0) {
             List<AffixType> pool = new ArrayList<>(List.of(COMMON_POOL));
-            Collections.shuffle(pool, new java.util.Random(random.nextLong()));
-            for (int i = 0; i < remaining && i < pool.size(); i++) {
-                selected.add(pool.get(i));
+            Map<String, Double> weights = TaczRpgConfig.AFFIX_WEIGHTS.get();
+            for (int i = 0; i < remaining && !pool.isEmpty(); i++) {
+                AffixType pick = weightedPick(pool, weights, random);
+                selected.add(pick);
+                pool.remove(pick);
             }
         }
 
@@ -174,6 +183,26 @@ public final class AffixSystem {
     public static float rollValue(AffixRank rank, RandomSource random, AffixType type) {
         float[] range = rangeFor(type, rankIndexOf(rank));
         return range[0] + random.nextFloat() * (range[1] - range[0]);
+    }
+
+    /** 按权重从池中抽取一个词条（不放回，调用方负责从池中移除） */
+    private static AffixType weightedPick(List<AffixType> pool, Map<String, Double> weights, RandomSource random) {
+        double total = 0;
+        for (AffixType t : pool) {
+            total += Math.max(0, weights.getOrDefault(t.key(), 1.0));
+        }
+        if (total <= 0) {
+            return pool.get(random.nextInt(pool.size()));
+        }
+        double r = random.nextDouble() * total;
+        double acc = 0;
+        for (AffixType t : pool) {
+            acc += Math.max(0, weights.getOrDefault(t.key(), 1.0));
+            if (r < acc) {
+                return t;
+            }
+        }
+        return pool.get(pool.size() - 1);
     }
 
     public static List<String> getAttrKeys(CompoundTag tag) {
