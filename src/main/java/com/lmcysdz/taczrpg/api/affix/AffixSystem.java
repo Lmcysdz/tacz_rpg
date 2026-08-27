@@ -162,7 +162,7 @@ public final class AffixSystem {
         int remaining = count - selected.size();
         if (remaining > 0) {
             List<AffixType> pool = new ArrayList<>(List.of(COMMON_POOL));
-            Map<String, Double> weights = TaczRpgConfig.AFFIX_WEIGHTS.get();
+            Map<String, Double> weights = parseWeights();
             for (int i = 0; i < remaining && !pool.isEmpty(); i++) {
                 AffixType pick = weightedPick(pool, weights, random);
                 selected.add(pick);
@@ -183,6 +183,30 @@ public final class AffixSystem {
     public static float rollValue(AffixRank rank, RandomSource random, AffixType type) {
         float[] range = rangeFor(type, rankIndexOf(rank));
         return range[0] + random.nextFloat() * (range[1] - range[0]);
+    }
+
+    /** 解析 config affixWeights 字符串（"key=权重,key=权重"）；空串或格式错误按默认 1.0 */
+    private static Map<String, Double> parseWeights() {
+        Map<String, Double> weights = new HashMap<>();
+        String raw = TaczRpgConfig.AFFIX_WEIGHTS.get();
+        if (raw == null || raw.isBlank()) {
+            return weights;
+        }
+        for (String part : raw.split(",")) {
+            String p = part.trim();
+            if (p.isEmpty()) {
+                continue;
+            }
+            String[] kv = p.split("=");
+            if (kv.length == 2) {
+                try {
+                    weights.put(kv[0].trim(), Double.parseDouble(kv[1].trim()));
+                } catch (NumberFormatException ignored) {
+                    // 单条格式错误忽略，按默认权重
+                }
+            }
+        }
+        return weights;
     }
 
     /** 按权重从池中抽取一个词条（不放回，调用方负责从池中移除） */

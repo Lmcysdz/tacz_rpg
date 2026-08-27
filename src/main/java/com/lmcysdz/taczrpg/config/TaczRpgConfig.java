@@ -1,11 +1,6 @@
 package com.lmcysdz.taczrpg.config;
 
-import com.lmcysdz.taczrpg.api.affix.AffixSystem;
-import com.lmcysdz.taczrpg.api.affix.AffixType;
 import net.minecraftforge.common.ForgeConfigSpec;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Division-style weapon / attachment gear system configuration.
@@ -27,8 +22,8 @@ public class TaczRpgConfig
     // 配件词条注册开关（整合包可关，避免「枪 4 条 + 配件 3×6 = 22 条」过多）
     public static final ForgeConfigSpec.BooleanValue ENABLE_ATTACHMENT_AFFIXES;
 
-    // 词条出现权重（key = 词条 key，value = 权重；默认全部 1.0 = 等概率）
-    public static final ForgeConfigSpec.ConfigValue<Map<String, Double>> AFFIX_WEIGHTS;
+    // 词条出现权重（String 格式 "key=权重,key=权重"，只写想改的；默认全 1.0）
+    public static final ForgeConfigSpec.ConfigValue<String> AFFIX_WEIGHTS;
 
     static
     {
@@ -60,20 +55,16 @@ public class TaczRpgConfig
                 .define("enableAttachmentAffixes", true);
 
         AFFIX_WEIGHTS = builder
-                .comment("Per-affix spawn weight in the random pool (default 1.0 = equal chance).",
-                        "Key = affix key (see below). Raise to appear more often, set 0 to disable an affix.")
-                .define("affixWeights", defaultWeights(), obj -> obj instanceof Map);
+                .comment("Per-affix spawn weight, comma-separated 'key=weight'. Example: 'bullet=2.0,melee_damage=0'.",
+                        "Only write the affixes you want to change; unwritten ones default to 1.0 (equal chance).",
+                        "Set weight 0 to disable an affix. Affix keys: bullet,headshot,rounds,speed,recoil,ignore,",
+                        "crit_chance,crit_damage,pierce,bullet_count,recoil_pitch,recoil_yaw,inaccuracy,",
+                        "inaccuracy_stand,inaccuracy_move,inaccuracy_sneak,inaccuracy_lie,inaccuracy_aim,",
+                        "ads_time,effective_range,weight,knockback,ammo_speed,magazine_capacity,reload_time.")
+                .define("affixWeights", "");
 
         builder.pop();
 
         SPEC = builder.build();
-    }
-
-    private static Map<String, Double> defaultWeights() {
-        Map<String, Double> m = new HashMap<>();
-        for (AffixType t : AffixSystem.COMMON_POOL) {
-            m.put(t.key(), 1.0);
-        }
-        return m;
     }
 }
